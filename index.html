@@ -64,6 +64,12 @@
   h2 { text-align:center; }
   .como { max-width:1100px; margin-left:auto; margin-right:auto; }
   .tabs, footer { text-align:center; }
+  .card .foto { position:relative; }
+  .flecha { position:absolute; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%; border:0; background:rgba(255,255,255,.9); color:var(--morado); font-size:26px; line-height:1; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+  .flecha.prev { left:6px; }
+  .flecha.next { right:6px; }
+  .flecha:focus { outline:3px solid var(--dorado); }
+  .pos { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); background:rgba(255,255,255,.9); color:var(--cafe); font-size:12px; padding:2px 8px; border-radius:10px; }
 </style>
 </head>
 <body>
@@ -170,7 +176,13 @@
     "LLAVERO ABECEDARIO.jpg": "13Ue1XYMR8b66u5ASRYH92HknRqQj_wBO",
     "MARCO SELFIE.jpg": "1KY-ewQaNbQu9iKUJt4s6iZ--8OSOf-vG",
     "MARCO SELFIES.jpg": "1MrQEZRaWBSNMd9TkDEteEtAgrsNvz4GR",
-    "LISTA UTILES ESCOLARES.jpeg": "1IQRrhr0Xu8b1Kv2K_-dq121zVWDhYhTw"
+    "LISTA UTILES ESCOLARES.jpeg": "1IQRrhr0Xu8b1Kv2K_-dq121zVWDhYhTw",
+    "PIN PERSONALIZADO.jpg": "1Fto2tVKxdIwg_GA-BImCWKihWFWHCoSM",
+    "TABLAS DE MULTIPLICAR .jpg": "1xs-TgY17WPa9Ds_VRYhzYFZ_srhMKzLJ",
+    "Tarjetas de Presentación.jpg": "1AUgG-FwSqoX3rC8RXJCUJfLt6nRf6tZp",
+    "Parte de Matrimonio Burdeo": "1dkvF3_Fv8KQ5-zw-8CtuO2yU9LdizlAG",
+    "Diplomas.jpg": "1fuyWm1Cies7KFNC3abs8I3lLgGD6Xtob",
+    "SEPARADORES.jpg": "1_DOTTVY0pyjj3PolT1yff6ZL-XAVKrBc"
   };
 
   // Opciones de envío. Packet es tarifa fija en RM; Starken y Correos son aproximados.
@@ -181,7 +193,7 @@
     { nombre: "Correos de Chile · regiones (aprox.)", precio: 4200 }
   ];
 
-  const PAQUETES = { "Tarjetas de Presentación": 100, "Flyers 10x7 cm": 100, "Stickers Redondos": 50, "Adhesivos Destinatarios": 50, "Llaveros Acrílicos": 30, "Etiquetas tela termoadhesivas": 12 };
+  const PAQUETES = { "Tarjetas de Presentación": 100, "Flyers 10x7 cm": 100, "Stickers Redondos": 50, "Adhesivos Destinatarios": 50, "Llaveros Acrílicos": 30, "Etiquetas tela termoadhesivas": 12, "PINES": 12 };
   // Precios fijos confirmados por la dueña (cantidad -> total); otras cantidades: cotización
   const OPCIONES = {
     "Calendarios Imantados 10x7cm": { 1: 400, 50: 10000, 100: 19900 },
@@ -299,15 +311,36 @@
 
     const foto = document.createElement("div");
     foto.className = "foto";
-    const primera = p.fotos.find((f) => FOTOS[f]);
-    if (primera) {
+    const urls = p.fotos.filter((f) => FOTOS[f]).map((f) => thumb(FOTOS[f]));
+    if (!urls.length) {
+      foto.textContent = "Foto próximamente";
+    } else {
+      let k = 0;
       const img = document.createElement("img");
-      img.src = thumb(FOTOS[primera]);
       img.alt = p.nombre;
+      img.src = urls[0];
       img.onerror = () => { foto.textContent = "Foto próximamente"; };
       foto.appendChild(img);
-    } else {
-      foto.textContent = "Foto próximamente";
+      if (urls.length > 1) {
+        const pos = document.createElement("span");
+        pos.className = "pos";
+        const mover = (d) => {
+          k = (k + urls.length + d) % urls.length;
+          img.src = urls[k];
+          pos.textContent = `${k + 1} / ${urls.length}`;
+        };
+        pos.textContent = `1 / ${urls.length}`;
+        for (const [clase, texto, d] of [["flecha prev", "‹", -1], ["flecha next", "›", 1]]) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = clase;
+          b.textContent = texto;
+          b.setAttribute("aria-label", d < 0 ? "Foto anterior" : "Foto siguiente");
+          b.addEventListener("click", () => mover(d));
+          foto.appendChild(b);
+        }
+        foto.appendChild(pos);
+      }
     }
 
     const info = document.createElement("div");
