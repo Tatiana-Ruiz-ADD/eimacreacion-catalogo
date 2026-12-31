@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eima Creación · Papelería y cotillón personalizado</title>
+<meta name="description" content="Catálogo de papelería y cotillón personalizado de Eima Creación. Mira precios, calcula tu pedido con envío y escríbeme por WhatsApp.">
+<meta property="og:title" content="Eima Creación · Papelería y cotillón personalizado">
+<meta property="og:description" content="Mira precios, calcula tu pedido con envío y escríbeme por WhatsApp.">
+<meta property="og:type" content="website">
+<style>
+  :root { --acento:#7a6a5d; --acento-suave:#f4f1ec; --texto:#2b2b2b; --gris:#7d7770; --borde:#e6e1da; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--texto); background:#fff; }
+  header { text-align:center; padding:24px 16px 8px; }
+  header img { height:90px; max-width:80%; object-fit:contain; }
+  header p { margin:8px 0 0; color:var(--gris); font-size:15px; }
+  .como { background:var(--acento-suave); margin:16px; padding:16px; border-radius:14px; font-size:15px; }
+  .como ol { margin:8px 0 0; padding-left:20px; }
+  h2 { font-size:20px; margin:28px 16px 10px; color:var(--acento); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; padding:0 16px; }
+  .card { border:1px solid var(--borde); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .card .foto { aspect-ratio:1/1; background:#f6f6f6; display:flex; align-items:center; justify-content:center; color:#bbb; font-size:13px; }
+  .card .foto img { width:100%; height:100%; object-fit:cover; }
+  .card .info { padding:12px; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .card h3 { margin:0; font-size:16px; }
+  .card .desc { font-size:13px; color:var(--gris); white-space:pre-line; }
+  .tramos { font-size:13px; list-style:none; padding:0; margin:4px 0; }
+  .tramos li { padding:2px 0; }
+  .calc { margin-top:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .calc input { width:80px; padding:6px; border:1px solid #ccc; border-radius:8px; font-size:15px; }
+  .subtotal { font-weight:600; color:var(--acento); font-size:15px; }
+  .aviso { font-size:12px; color:#a0561d; }
+  .resumen { position:sticky; bottom:0; background:#fff; border-top:2px solid var(--acento); padding:14px 16px; margin-top:28px; }
+  .resumen h2 { margin:0 0 8px; }
+  .resumen ul { margin:0 0 8px; padding-left:18px; font-size:14px; }
+  .fila { display:flex; justify-content:space-between; gap:8px; align-items:center; font-size:15px; margin:4px 0; }
+  .fila select { padding:6px; border-radius:8px; border:1px solid #ccc; max-width:65%; }
+  .total { font-size:20px; font-weight:700; color:var(--acento); }
+  .btn { display:block; text-align:center; background:#25d366; color:#fff; text-decoration:none; padding:14px; border-radius:12px; font-weight:600; margin-top:12px; }
+  .nota { font-size:12px; color:var(--gris); margin-top:6px; }
+  .cargando, .error { text-align:center; padding:40px 16px; color:var(--gris); }
+  footer { text-align:center; color:var(--gris); font-size:12px; padding:30px 16px 120px; }
+</style>
+</head>
+<body>
+
+<header>
+  <img id="logo" src="" alt="Eima Creación">
+  <p>Papelería y cotillón personalizado</p>
+</header>
+
+<section class="como">
+  <strong>¿Cómo funciona?</strong>
+  <ol>
+    <li>Elige un producto y escribe cuántas unidades quieres.</li>
+    <li>Mira el precio: mientras más unidades, más barato cada una.</li>
+    <li>Elige tu envío y revisa el total aproximado.</li>
+    <li>Escríbeme por WhatsApp para confirmar temática y detalles.</li>
+  </ol>
+</section>
+
+<div id="estado" class="cargando">Cargando catálogo…</div>
+<div id="catalogo"></div>
+
+<section class="resumen" id="resumen" hidden>
+  <h2>Tu pedido</h2>
+  <ul id="lineas"></ul>
+  <div class="fila"><span>Subtotal</span><span id="subtotal">$0</span></div>
+  <div class="fila">
+    <span>Envío</span>
+    <select id="envio"></select>
+  </div>
+  <div class="fila total"><span>Total aprox.</span><span id="total">$0</span></div>
+  <p class="nota">El envío de regiones es un valor aproximado. Lo confirmo contigo antes de cobrar.</p>
+  <a id="wa" class="btn" target="_blank" rel="noopener">Pedir por WhatsApp</a>
+</section>
+
+<footer>Eima Creación</footer>
+
+<script>
+  // ==== CONFIGURACIÓN ====
+  const SHEET_ID = "1g-5kXioPaJQfemAMSRf-DW7ZX1dP5RAZ4-Hapr33ueM";
+  const WA_NUM = "56941282283"; // <-- reemplazar por tu número de WhatsApp, con código de país
+  const LOGO_ID = "1bflGsOMSPziU16BbrLeFroBZXQ_Tatbu";
+
+  // Nombre de archivo -> ID en Drive (fotos compartidas como "cualquiera con el enlace")
+  const FOTOS = {
+    "VASOS Y BOMBILLAS.jpg": "1LE-NR7Ei0oBlBPL1Xnr3vPR91_iDb4aK",
+    "KIT CUMPEAÑERO.jpg": "1GZvLA6aJC_CF_wdNb1ZNQ5vMmgUIgcyo",
+    "TOPPERS .jpeg": "1gGIGpAr0lTEEJeXV32dcVFrSaCWdo3mP",
+    "SERVILLETA TENEDOR.jpg": "1Tw7pGyqi37CFxM0QRHphewsXNkUtIYN_",
+    "BOLSA DULCERA.jpg": "19bVr8zI6Ft053KhQh3ArY_bVvsULmZB5",
+    "LLAVERO ACRILICO.jpg": "1vA8346xBMQVbboWnTfUd-hHy4IvL-Nsj",
+    "LLAVERO ACRILICO 2 .jpg": "1eDb-Dc2sukIbctiwX0kJehtzEEbeUGS1",
+    "LOGO 1.jpeg": "1P1j_iYFisPi2HQRzQxN4eRoFbH5_9vtT",
+    "LOGO 2.jpg": "1f8mLt8vNuX0h3hBWoJT4esU3GeQV4ySL",
+    "LOGO 3.jpg": "1tuQd81rjPR1fApXu6uBiwGhL-qEzhWur",
+    "ETIQUETA GATITA.jpeg": "1FjrfWnXD9VutJp7GMQpPZs44KQKv5nBo",
+    "ETIQUETA KUROME.jpeg": "1OzYve9b3YXgUhRV1Q5kcTyfPm04ywS-3",
+    "ETIQUETA KUROMI 2 .jpeg": "1_qwmSs4DaIGkY2Mrc0LSbixDA8VXHR2w",
+    "ETIQUETA STITCH.jpeg": "1E6K7OFrnJk5m6VS98jp7QP_zVzkvUO97",
+    "ETIQUETA STITCH 2.jpeg": "1ilRuLd-j58bTgQlo0rf0_4fu_rcsLj00",
+    "ETIQUETA STITCH 3.jpeg": "1_APqYnsHr7eoID8lOcqnoQFyh-omNtFs",
+    "ETIQUETA CAPIBARA.jpeg": "1oS7sYPBsIr1y7Z7c6eyMyra-LKGWQIWe",
+    "ETIQUETA ESCOLAR KIM.jpeg": "1plpzWWRLsFPLHFsEKVcKMioj4FnA5SEI",
+    "ETIQUETA ROBLOX.jpg": "1JRGZ5KrSVx72u_eO9WKApvRnr3sqFYsM",
+    "ETIQUETAS.jpg": "1s7rt56oXNCzQN-KUEpd30yXd_fQBEA9Q",
+    "ETIQUETAS ADHESIVAS.jpg": "1f3aPxgg4rWda1ll15UTKc6LjPa3t091E",
+    "ETIQUETA TERMOADHESIVA.png": "11E9jGC4LIC1tVjUxKIWq_ynJxU89-qs_",
+    "ETIQUETA TERMOADHESIVA 2 .png": "1bfYu3qKsLgzOHwxBh5sFgiQ6msel2KyV",
+    "ETIQUETA TERMOADHESIVA.jpg": "1iBjtj_16Z9iUF837ah9CzQOoU4nHY4pv",
+    "LLAVEROS NUMERO 3 .jpg": "1rKegARcHuG7RhA3LWKPy44Hw28XjEGE5",
+    "LLAVERO NUMEROS 2.jpg": "1tFVklq62s31ku-D8dTMGr41AW083F9po",
+    "LLAVERO TABLAS 2.jpg": "14iufqy1-NTJbU7Es_3Pl-ocGl1NQRwwK",
+    "LLAVERO PICTOGRAMA.jpg": "14wCTi85aFdy4yxo-gh00Qk0xeE65o2z1",
+    "LLAVERO ABECEDARIO 2.jpg": "1NgatTK5sU_2ZnAvcChIXFsipVo5JCEct",
+    "LLAVERO NUMEROS.jpg": "1F6Cs8i-lhR7aeC35eD8WOwM0aMACmw4M",
+    "LLAVERO ABECEDARIO.jpg": "13Ue1XYMR8b66u5ASRYH92HknRqQj_wBO",
+    "MARCO SELFIE.jpg": "1KY-ewQaNbQu9iKUJt4s6iZ--8OSOf-vG",
+    "MARCO SELFIES.jpg": "1MrQEZRaWBSNMd9TkDEteEtAgrsNvz4GR",
+    "LISTA UTILES ESCOLARES.jpeg": "1IQRrhr0Xu8b1Kv2K_-dq121zVWDhYhTw"
+  };
+
+  // Opciones de envío. Packet es tarifa fija en RM; Starken y Correos son aproximados.
+  const ENVIOS = [
+    { nombre: "Retiro (sin envío)", precio: 0 },
+    { nombre: "Packet · Región Metropolitana", precio: 3500 },
+    { nombre: "Starken · regiones (aprox.)", precio: 4270 },
+    { nombre: "Correos de Chile · regiones (aprox.)", precio: 4200 }
+  ];
+
+  const PAQUETES = { "Tarjetas de Presentación": 100, "Flyers 10x7 cm": 100, "Stickers Redondos": 50, "Adhesivos Destinatarios": 50, "Llaveros Acrílicos": 30, "Etiquetas tela termoadhesivas": 12 };
+  // Precios fijos confirmados por la dueña (cantidad -> total); otras cantidades: cotización
+  const OPCIONES = {
+    "Calendarios Imantados 10x7cm": { 1: 400, 50: 10000, 100: 19900 },
+    "Separadores de Libro": { 1: 1500, 12: 7000 }
+  };
+  const ORDEN_CATEGORIAS = ["Papelería", "Stickers", "Llaveros", "Cotillón y fiestas", "Diseño"];
+
+  // ==== UTILIDADES ====
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => "$" + Math.round(n).toLocaleString("es-CL");
+  const parseNum = (s) => {
+    const t = String(s ?? "").replace(/\./g, "").replace(/[^\d]/g, "");
+    return t ? Number(t) : NaN;
+  };
+  const thumb = (id) => `https://drive.google.com/thumbnail?id=${id}&sz=w600`;
+
+  // Lector de CSV que respeta comillas y saltos de línea dentro de celdas
+  function parseCSV(texto) {
+    const filas = []; let fila = [], campo = "", comillas = false;
+    for (let i = 0; i < texto.length; i++) {
+      const c = texto[i];
+      if (comillas) {
+        if (c === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else comillas = false; }
+        else campo += c;
+      } else if (c === '"') comillas = true;
+      else if (c === ",") { fila.push(campo); campo = ""; }
+      else if (c === "\n") { fila.push(campo); filas.push(fila); fila = []; campo = ""; }
+      else if (c !== "\r") campo += c;
+    }
+    if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+    return filas;
+  }
+
+  // ==== DATOS ====
+  let productos = [];
+  const cantidades = {}; // índice de producto -> unidades
+
+  async function cargarCatalogo() {
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=CATALOGO`;
+    const texto = await (await fetch(url)).text();
+    const filas = parseCSV(texto).slice(1).filter((f) => (f[1] || "").trim());
+    const mapa = new Map();
+    for (const f of filas) {
+      const nombre = f[1].trim();
+      if (!mapa.has(nombre)) {
+        mapa.set(nombre, {
+          categoria: (f[0] || "Otros").trim(),
+          nombre, desc: "", fotos: [], tramos: []
+        });
+      }
+      const p = mapa.get(nombre);
+      if (!p.desc && f[4]) p.desc = f[4].trim();
+      if (!p.fotos.length && f[5]) p.fotos = f[5].split("|").map((s) => s.trim()).filter(Boolean);
+      const precio = parseNum(f[3]);
+      p.tramos.push({
+        desde: parseInt(f[2], 10) || 1,
+        precio,
+        cotizar: isNaN(precio)
+      });
+    }
+    productos = [...mapa.values()].map((p) => {
+      p.tramos.sort((a, b) => a.desde - b.desde);
+      if (OPCIONES[p.nombre]) p.tramos = [{ desde: 1, precio: OPCIONES[p.nombre][1], cotizar: false }];
+      return p;
+    });
+  }
+
+  // Precio unitario que corresponde a la cantidad pedida
+  function precioUnitario(p, q) {
+    if (OPCIONES[p.nombre]) {
+      const v = OPCIONES[p.nombre][q];
+      return v === undefined ? null : v / q;
+    }
+    if (PAQUETES[p.nombre]) {
+      const t = p.tramos.find((x) => x.desde === PAQUETES[p.nombre] && !x.cotizar);
+      return t ? t.precio : null;
+    }
+    const tramos = p.tramos.filter((t) => !t.cotizar);
+    if (!tramos.length) return null;
+    let t = tramos[0];
+    for (const x of tramos) if (q >= x.desde) t = x;
+    return t.precio;
+  }
+
+  // Total según cantidad (precio por tramo)
+  function totalDe(p, q) {
+    const u = precioUnitario(p, q);
+    return u === null ? null : u * q;
+  }
+
+  // ==== RENDER ====
+  function renderCatalogo() {
+    const cont = $("catalogo");
+    cont.innerHTML = "";
+    const cats = [...new Set([...ORDEN_CATEGORIAS, ...productos.map((p) => p.categoria)])];
+    for (const cat of cats) {
+      const lista = productos.map((p, i) => ({ p, i })).filter(({ p }) => p.categoria === cat);
+      if (!lista.length) continue;
+      const h = document.createElement("h2");
+      h.textContent = cat;
+      cont.appendChild(h);
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      for (const { p, i } of lista) grid.appendChild(tarjeta(p, i));
+      cont.appendChild(grid);
+    }
+  }
+
+  function tarjeta(p, i) {
+    const card = document.createElement("article");
+    card.className = "card";
+
+    const foto = document.createElement("div");
+    foto.className = "foto";
+    const primera = p.fotos.find((f) => FOTOS[f]);
+    if (primera) {
+      const img = document.createElement("img");
+      img.src = thumb(FOTOS[primera]);
+      img.alt = p.nombre;
+      img.onerror = () => { foto.textContent = "Foto próximamente"; };
+      foto.appendChild(img);
+    } else {
+      foto.textContent = "Foto próximamente";
+    }
+
+    const info = document.createElement("div");
+    info.className = "info";
+    info.innerHTML = `<h3></h3><div class="desc"></div><ul class="tramos"></ul>`;
+    info.querySelector("h3").textContent = p.nombre;
+    info.querySelector(".desc").textContent = p.desc;
+    const ul = info.querySelector(".tramos");
+    for (const t of p.tramos.filter((t) => !PAQUETES[p.nombre] || t.desde === PAQUETES[p.nombre])) {
+      const li = document.createElement("li");
+      li.textContent = t.cotizar
+        ? "A cotizar"
+        : PAQUETES[p.nombre] ? `Paquete de ${t.desde} u.: ${fmt(t.precio)}` : `Desde ${t.desde} u.: ${fmt(t.precio)} c/u`;
+      ul.appendChild(li);
+    }
+
+    const calc = document.createElement("div");
+    if (OPCIONES[p.nombre]) {
+      const o = OPCIONES[p.nombre];
+      ul.innerHTML = Object.keys(o).map((k) => `<li>${k} u.: ${fmt(o[k])}</li>`).join("") + "<li>Otras cantidades: a cotizar por WhatsApp</li>";
+    }
+    calc.className = "calc";
+    const min = PAQUETES[p.nombre] ? 1 : Math.min(...p.tramos.map((t) => t.desde));
+    calc.innerHTML = `<label>${PAQUETES[p.nombre] ? "Paquetes" : "Unidades"} <input type="number" min="0" step="1" value="0"></label>
+                      <span class="subtotal"></span><span class="aviso"></span>`;
+    const input = calc.querySelector("input");
+    const sub = calc.querySelector(".subtotal");
+    const aviso = calc.querySelector(".aviso");
+
+    const actualizar = () => {
+      const q = Math.max(0, parseInt(input.value, 10) || 0);
+      cantidades[i] = q;
+      const unit = precioUnitario(p, q);
+      if (q === 0) { sub.textContent = ""; aviso.textContent = ""; }
+      else if (unit === null) { sub.textContent = "Cotización"; aviso.textContent = "Te respondo por WhatsApp"; }
+      else {
+        sub.textContent = fmt(totalDe(p, q));
+        aviso.textContent = q < min ? `Mínimo ${min} u.` : "";
+      }
+      actualizarResumen();
+    };
+    input.addEventListener("input", actualizar);
+    info.appendChild(calc);
+
+    card.appendChild(foto);
+    card.appendChild(info);
+    return card;
+  }
+
+  // ==== RESUMEN Y WHATSAPP ====
+  function inicializarEnvios() {
+    const sel = $("envio");
+    ENVIOS.forEach((e, idx) => {
+      const o = document.createElement("option");
+      o.value = idx;
+      o.textContent = `${e.nombre}${e.precio ? " · " + fmt(e.precio) : ""}`;
+      sel.appendChild(o);
+    });
+    sel.addEventListener("change", actualizarResumen);
+  }
+
+  function actualizarResumen() {
+    const lineas = [];
+    let subtotal = 0;
+    let hayCotizacion = false;
+    productos.forEach((p, i) => {
+      const q = cantidades[i] || 0;
+      if (!q) return;
+      const unit = precioUnitario(p, q);
+      if (unit === null) {
+        hayCotizacion = true;
+        lineas.push({ texto: `${p.nombre} × ${q} (a cotizar)` });
+      } else {
+        const total = totalDe(p, q);
+        subtotal += total;
+        lineas.push({ texto: `${p.nombre} × ${q}${PAQUETES[p.nombre] ? " paq." : ""} = ${fmt(total)}` });
+      }
+    });
+
+    const resumen = $("resumen");
+    resumen.hidden = lineas.length === 0;
+    const ul = $("lineas");
+    ul.innerHTML = "";
+    lineas.forEach((l) => { const li = document.createElement("li"); li.textContent = l.texto; ul.appendChild(li); });
+
+    const envio = ENVIOS[$("envio").value] || ENVIOS[0];
+    $("subtotal").textContent = fmt(subtotal);
+    $("total").textContent = fmt(subtotal + envio.precio) + (hayCotizacion ? " + cotización" : "");
+
+    const msg = [
+      "Hola! Quiero hacer un pedido:",
+      ...lineas.map((l) => "- " + l.texto),
+      `Envío: ${envio.nombre}`,
+      `Total aprox.: ${fmt(subtotal + envio.precio)}${hayCotizacion ? " + productos a cotizar" : ""}`
+    ].join("\n");
+    $("wa").href = `https://wa.me/${WA_NUM}?text=${encodeURIComponent(msg)}`;
+  }
+
+  // ==== ARRANQUE ====
+  (async function iniciar() {
+    $("logo").src = thumb(LOGO_ID);
+    inicializarEnvios();
+    try {
+      await cargarCatalogo();
+      $("estado").remove();
+      renderCatalogo();
+      actualizarResumen();
+    } catch (e) {
+      $("estado").className = "error";
+      $("estado").textContent = "No pudimos cargar el catálogo. Intenta de nuevo en unos minutos.";
+    }
+  })();
+</script>
+</body>
+</html>
