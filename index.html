@@ -54,13 +54,12 @@
   .cot input, .cot textarea { font:inherit; font-size:16px; padding:10px; border:1px solid var(--dorado); border-radius:10px; width:100%; }
   .cot .btn { border:0; font-size:16px; cursor:pointer; }
   .cot .btn:focus, .tabs button:focus { outline:3px solid var(--dorado); outline-offset:2px; }
-  #galeria { margin-bottom:8px; }
   /* Centrado y fondo de foto con velo blanco */
   body { position:relative; }
   body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
     background:linear-gradient(rgba(255,255,255,.80), rgba(255,255,255,.80)), url("https://drive.google.com/thumbnail?id=1wposBJ0XMIJvxqtmtPGARFdcXmlvVETj&sz=w1600") center / cover no-repeat; }
   header { background:transparent; }
-  #vista-catalogo, #vista-trabajos { max-width:1100px; margin-left:auto; margin-right:auto; }
+  #catalogo-principal, #cotizar { max-width:1100px; margin-left:auto; margin-right:auto; }
   h2 { text-align:center; }
   .como { max-width:1100px; margin-left:auto; margin-right:auto; }
   .tabs, footer { text-align:center; }
@@ -70,6 +69,11 @@
   .flecha.next { right:6px; }
   .flecha:focus { outline:3px solid var(--dorado); }
   .pos { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); background:rgba(255,255,255,.9); color:var(--cafe); font-size:12px; padding:2px 8px; border-radius:10px; }
+  .menu { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:10px 12px; background:rgba(255,255,255,.96); border-bottom:2px solid var(--dorado); }
+  .menu a { font-weight:700; color:var(--morado); text-decoration:none; padding:10px 14px; min-height:44px; display:inline-flex; align-items:center; border:2px solid var(--morado); border-radius:14px; background:#fff; }
+  .menu a:hover, .menu a:focus { background:var(--morado); color:#fff; outline:3px solid var(--dorado); }
+  h2, #cotizar { scroll-margin-top:72px; }
+  h2[id^="cat-"] { scroll-margin-top:80px; }
 </style>
 </head>
 <body>
@@ -79,12 +83,16 @@
   <p>Papelería y cotillón personalizado</p>
 </header>
 
-<nav class="tabs">
-  <button type="button" data-v="catalogo" class="on">Catálogo</button>
-  <button type="button" data-v="trabajos">Trabajos y cotización</button>
+<nav class="menu">
+  <a href="#cat-papeleria">Papelería</a>
+  <a href="#cat-stickers">Stickers</a>
+  <a href="#cat-llaveros">Llaveros</a>
+  <a href="#cat-cotillon-y-fiestas">Cotillón y fiestas</a>
+  <a href="#cat-diseno">Diseño</a>
+  <a href="#cotizar">Cotizar</a>
 </nav>
 
-<div id="vista-catalogo">
+<div id="catalogo-principal">
 
 <section class="como">
   <strong>¿Cómo funciona?</strong>
@@ -114,10 +122,7 @@
 
 </div>
 
-<section id="vista-trabajos" hidden>
-  <h2>Nuestros trabajos</h2>
-  <div id="galeria" class="grid"></div>
-
+<section id="cotizar">
   <h2>Pide tu cotización</h2>
   <form id="form-cot" class="cot">
     <label>Nombre <input id="c-nombre" name="nombre" required></label>
@@ -182,7 +187,8 @@
     "Tarjetas de Presentación.jpg": "1AUgG-FwSqoX3rC8RXJCUJfLt6nRf6tZp",
     "Parte de Matrimonio Burdeo": "1dkvF3_Fv8KQ5-zw-8CtuO2yU9LdizlAG",
     "Diplomas.jpg": "1fuyWm1Cies7KFNC3abs8I3lLgGD6Xtob",
-    "SEPARADORES.jpg": "1_DOTTVY0pyjj3PolT1yff6ZL-XAVKrBc"
+    "SEPARADORES.jpg": "1_DOTTVY0pyjj3PolT1yff6ZL-XAVKrBc",
+    "Tela termoadhesiva": "1aMjE0Hv4NywTaG4SXOrbI0MQT-dT9OYV"
   };
 
   // Opciones de envío. Packet es tarifa fija en RM; Starken y Correos son aproximados.
@@ -297,6 +303,7 @@
       if (!lista.length) continue;
       const h = document.createElement("h2");
       h.textContent = cat;
+      h.id = "cat-" + cat.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, "-");
       cont.appendChild(h);
       const grid = document.createElement("div");
       grid.className = "grid";
@@ -439,36 +446,7 @@
     $("wa").href = `https://wa.me/${WA_NUM}?text=${encodeURIComponent(msg)}`;
   }
 
-  // ==== COTIZACIÓN Y TRABAJOS ====
-  // Trabajos realizados: { titulo, foto: ID de Drive } (la foto debe estar "cualquiera con el enlace")
-  const TRABAJOS = [];
-
-  function renderTrabajos() {
-    const g = $("galeria");
-    g.innerHTML = "";
-    if (!TRABAJOS.length) {
-      g.innerHTML = '<p class="nota">Pronto subiremos nuestros trabajos.</p>';
-      return;
-    }
-    for (const t of TRABAJOS) {
-      const card = document.createElement("article");
-      card.className = "card";
-      card.innerHTML = '<div class="foto"><img alt=""></div><div class="info"><h3></h3></div>';
-      card.querySelector("img").src = thumb(t.foto);
-      card.querySelector("h3").textContent = t.titulo;
-      g.appendChild(card);
-    }
-  }
-
-  document.querySelectorAll(".tabs button").forEach((b) => {
-    b.addEventListener("click", () => {
-      document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
-      $("vista-catalogo").hidden = b.dataset.v !== "catalogo";
-      $("vista-trabajos").hidden = b.dataset.v !== "trabajos";
-      window.scrollTo(0, 0);
-    });
-  });
-
+  // ==== COTIZACIÓN ====
   $("form-cot").addEventListener("submit", (e) => {
     e.preventDefault();
     const f = e.target;
@@ -489,7 +467,6 @@
     window.open(link, "_blank", "noopener");
   });
 
-  renderTrabajos();
 
   // ==== ARRANQUE ====
   (async function iniciar() {
