@@ -55,10 +55,11 @@
   .cot .btn { border:0; font-size:16px; cursor:pointer; }
   .cot .btn:focus, .tabs button:focus { outline:3px solid var(--dorado); outline-offset:2px; }
   #galeria { margin-bottom:8px; }
-  /* Centrado y marca de agua con el logo */
+  /* Centrado y fondo de foto con velo blanco */
   body { position:relative; }
-  body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.09;
-    background:url("https://drive.google.com/thumbnail?id=1bflGsOMSPziU16BbrLeFroBZXQ_Tatbu&sz=w1000") center / min(90vw, 720px) no-repeat; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:linear-gradient(rgba(255,255,255,.80), rgba(255,255,255,.80)), url("https://drive.google.com/thumbnail?id=1wposBJ0XMIJvxqtmtPGARFdcXmlvVETj&sz=w1600") center / cover no-repeat; }
+  header { background:transparent; }
   #vista-catalogo, #vista-trabajos { max-width:1100px; margin-left:auto; margin-right:auto; }
   h2 { text-align:center; }
   .como { max-width:1100px; margin-left:auto; margin-right:auto; }
